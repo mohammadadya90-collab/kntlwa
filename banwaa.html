@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎭 Adya Backstabber 🔪 - Lacak Lokasi</title>
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #0a0a0a;
+            background-image: radial-gradient(circle at 25% 40%, rgba(255,0,0,0.15) 2%, transparent 2.5%);
+            background-size: 40px 40px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        .container {
+            background: rgba(10,10,10,0.95);
+            padding: 2rem;
+            border-radius: 12px;
+            box-shadow: 0 0 30px rgba(255,0,0,0.3);
+            width: 90%;
+            max-width: 400px;
+            text-align: center;
+            border: 1px solid #ff0000;
+        }
+
+        h2 { 
+            color: #ff4444; 
+            margin-bottom: 20px;
+            text-shadow: 0 0 10px #ff0000;
+            letter-spacing: 2px;
+            font-size: 22px;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 15px;
+            border: 1px solid #ff0000;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 16px;
+            background: #1a1a1a;
+            color: #ff8888;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #ff6666;
+            box-shadow: 0 0 10px rgba(255,0,0,0.3);
+        }
+
+        input::placeholder {
+            color: #553333;
+        }
+
+        /* Button Utama - Merah Terang Muda */
+        button.action-btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(90deg, #ff3333, #ff6666);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-shadow: 0 0 5px rgba(0,0,0,0.5);
+            box-shadow: 0 0 15px rgba(255,0,0,0.5);
+        }
+
+        button.action-btn:hover {
+            background: linear-gradient(90deg, #ff5555, #ff8888);
+            transform: scale(1.02);
+            box-shadow: 0 0 25px rgba(255,0,0,0.7);
+        }
+
+        button.action-btn:active {
+            transform: scale(0.98);
+        }
+
+        #result {
+            margin-top: 20px;
+            text-align: left;
+            display: none;
+            background: #0a0a0a;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid #ff0000;
+        }
+
+        .info-item { margin-bottom: 10px; font-size: 14px; color: #ccc; }
+        .label { font-weight: bold; color: #ff6666; }
+
+        #map {
+            height: 250px;
+            width: 100%;
+            margin-top: 15px;
+            border-radius: 8px;
+            border: 2px solid #ff0000;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2>🎭 Adya Backstabber 🔪</h2>
+        <p style="font-size: 14px; color: #ff6666;">Masukkan target nomor WA</p>
+        
+        <input type="number" id="inputWa" placeholder="Contoh: 0812xxxx" required>
+        
+        <button class="action-btn" onclick="cekInfo()">📍 LACAK LOKASI & IP 📍</button>
+
+        <div id="result">
+            <div class="info-item"><span class="label">Target WA:</span> <span id="wa-display">-</span></div>
+            <div class="info-item"><span class="label">IP Address:</span> <span id="ip-display">Loading...</span></div>
+            <div class="info-item"><span class="label">Koordinat :</span> <span id="loc-display">Menyiapkan data...</span></div>
+            
+            <div id="map"></div>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <script>
+        function getRandomInRange(min, max) {
+            return Math.random() * (max - min) + min;
+        }
+
+        async function cekInfo() {
+            const noWa = document.getElementById('inputWa').value;
+            const resultDiv = document.getElementById('result');
+            const waDisplay = document.getElementById('wa-display');
+            const ipDisplay = document.getElementById('ip-display');
+            const locDisplay = document.getElementById('loc-display');
+            const mapDiv = document.getElementById('map');
+
+            if (!noWa) {
+                alert("Masukkan nomor WA dulu!");
+                return;
+            }
+
+            resultDiv.style.display = 'block';
+            waDisplay.innerText = noWa;
+
+            try {
+                const response = await fetch('https://api.ipify.org?format=json');
+                const data = await response.json();
+                ipDisplay.innerText = data.ip;
+            } catch (error) {
+                ipDisplay.innerText = "Gagal mengambil IP";
+            }
+
+            // Batas koordinat Bandung
+            const bounds = {
+                minLat: -6.9600, 
+                maxLat: -6.8700, 
+                minLng: 107.5600, 
+                maxLng: 107.6800  
+            };
+
+            const randomLat = getRandomInRange(bounds.minLat, bounds.maxLat).toFixed(6);
+            const randomLng = getRandomInRange(bounds.minLng, bounds.maxLng).toFixed(6);
+
+            locDisplay.innerHTML = `${randomLat}, ${randomLng}`;
+
+            mapDiv.style.display = 'block';
+            setTimeout(() => {
+                initMap(randomLat, randomLng);
+            }, 300);
+        }
+
+        let map;
+        function initMap(lat, long) {
+            if (map) { map.remove(); }
+
+            map = L.map('map').setView([lat, long], 14);
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap'
+            }).addTo(map);
+
+            var redIcon = new L.Icon({
+                iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png',
+                shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+                iconSize: [25, 41],
+                iconAnchor: [12, 41],
+                popupAnchor: [1, -34],
+                shadowSize: [41, 41]
+            });
+
+            L.marker([lat, long], {icon: redIcon}).addTo(map)
+                .bindPopup(`<b>🎭 LOKASI TERDETEKSI 🎭</b><br>Lat: ${lat}<br>Long: ${long}`)
+                .openPopup();
+        }
+    </script>
+</body>
+</html>
